@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 가계부</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg:      #f1f5f9;
+            --card:    #ffffff;
+            --border:  #e2e8f0;
+            --text:    #1e293b;
+            --sub:     #64748b;
+            --income:  #10b981;
+            --expense: #ef4444;
+            --balance: #3b82f6;
+            --primary: #6366f1;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+        }
+
+        /* ── Header ── */
+        header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 15px 28px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            position: sticky; top: 0; z-index: 10;
+        }
+        .logo { font-size: 1.2em; font-weight: 800; color: var(--primary); }
+
+        .month-nav { display: flex; align-items: center; gap: 14px; }
+        .month-nav button {
+            width: 32px; height: 32px;
+            border: 1.5px solid var(--border); border-radius: 50%;
+            background: none; cursor: pointer; font-size: 1.1em; color: var(--sub);
+            transition: all 0.2s;
+        }
+        .month-nav button:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        #monthLabel { font-weight: 700; font-size: 1em; min-width: 96px; text-align: center; }
+
+        /* ── Main ── */
+        main { max-width: 1080px; margin: 0 auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; }
+
+        /* ── Summary ── */
+        .summary { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+        .sum-card {
+            background: var(--card); border-radius: 14px;
+            padding: 18px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+            border-top: 4px solid transparent;
+        }
+        .sum-card.s-income  { border-top-color: var(--income); }
+        .sum-card.s-expense { border-top-color: var(--expense); }
+        .sum-card.s-balance { border-top-color: var(--balance); }
+        .sum-label  { font-size: 0.75em; font-weight: 700; color: var(--sub); text-transform: uppercase; }
+        .sum-amount { font-size: 1.75em; font-weight: 800; margin-top: 5px; }
+        .s-income  .sum-amount { color: var(--income); }
+        .s-expense .sum-amount { color: var(--expense); }
+        .s-balance .sum-amount { color: var(--balance); }
+
+        /* ── Grid ── */
+        .grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+
+        /* ── Card ── */
+        .card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.07); padding: 20px; }
+        .card-title { font-size: 0.9em; font-weight: 700; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+
+        /* ── Form ── */
+        .type-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+        .type-tab {
+            flex: 1; padding: 9px 6px;
+            border: 2px solid var(--border); border-radius: 10px;
+            background: none; cursor: pointer; font-size: 0.9em; font-weight: 700;
+            color: var(--sub); transition: all 0.2s;
+        }
+        .type-tab.on-income  { border-color: var(--income);  background: #d1fae5; color: var(--income); }
+        .type-tab.on-expense { border-color: var(--expense); background: #fee2e2; color: var(--expense); }
+
+        .fg { margin-bottom: 12px; }
+        .fg label { display: block; font-size: 0.75em; font-weight: 700; color: var(--sub); margin-bottom: 5px; }
+        .fg input, .fg select {
+            width: 100%; padding: 9px 11px;
+            border: 1.5px solid var(--border); border-radius: 9px;
+            font-size: 0.93em; color: var(--text); background: var(--card); outline: none;
+            transition: border-color 0.2s;
+        }
+        .fg input:focus, .fg select:focus { border-color: var(--primary); }
+        #fAmount { font-size: 1.05em !important; font-weight: 700 !important; }
+
+        .add-btn {
+            width: 100%; padding: 11px;
+            background: var(--primary); color: #fff;
+            border: none; border-radius: 10px;
+            font-size: 0.95em; font-weight: 700; cursor: pointer;
+            transition: all 0.2s; margin-top: 2px;
+        }
+        .add-btn:hover { background: #4f46e5; box-shadow: 0 4px 14px rgba(99,102,241,0.4); transform: translateY(-1px); }
+        .add-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        /* ── Right panel ── */
+        .right-panel { display: flex; flex-direction: column; gap: 18px; }
+
+        /* ── Chart ── */
+        .chart-wrap { display: flex; gap: 20px; align-items: center; }
+        .legend { display: flex; flex-direction: column; gap: 9px; flex: 1; }
+        .leg-item { display: flex; align-items: center; gap: 8px; font-size: 0.83em; }
+        .leg-dot  { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+        .leg-name { color: var(--sub); flex: 1; }
+        .leg-pct  { font-weight: 700; }
+
+        /* ── List ── */
+        .list-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+        }
+        .list-head .ttl { font-size: 0.9em; font-weight: 700; }
+
+        .f-tabs { display: flex; gap: 5px; }
+        .f-tab {
+            padding: 4px 12px; border: 1.5px solid var(--border);
+            border-radius: 20px; background: none; font-size: 0.78em;
+            cursor: pointer; color: var(--sub); font-weight: 600; transition: all 0.2s;
+        }
+        .f-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+        .tx-list { display: flex; flex-direction: column; }
+        .tx-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 8px; border-radius: 10px; transition: background 0.15s;
+        }
+        .tx-item:hover { background: #f8fafc; }
+        .tx-icon {
+            width: 38px; height: 38px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15em; flex-shrink: 0;
+        }
+        .tx-info { flex: 1; min-width: 0; }
+        .tx-cat  { font-size: 0.85em; font-weight: 700; }
+        .tx-memo { font-size: 0.76em; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tx-date { font-size: 0.76em; color: var(--sub); white-space: nowrap; }
+        .tx-amt  { font-weight: 800; font-size: 0.92em; white-space: nowrap; }
+        .tx-amt.income  { color: var(--income); }
+        .tx-amt.expense { color: var(--expense); }
+        .tx-del {
+            width: 26px; height: 26px; border: none; background: none;
+            cursor: pointer; color: #cbd5e1; font-size: 0.9em; border-radius: 6px;
+            display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .tx-del:hover { background: #fee2e2; color: var(--expense); }
+
+        .empty { text-align: center; color: var(--sub); font-size: 0.88em; padding: 36px 0; }
+
+        /* 로딩 */
+        .loading { text-align: center; color: var(--sub); padding: 20px; font-size: 0.88em; }
+
+        @media (max-width: 760px) {
+            .grid    { grid-template-columns: 1fr; }
+            .summary { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">💰 가계부</div>
+    <div class="month-nav">
+        <button id="prevM">‹</button>
+        <div id="monthLabel"></div>
+        <button id="nextM">›</button>
+    </div>
+</header>
+
+<main>
+    <div class="summary">
+        <div class="sum-card s-income">
+            <div class="sum-label">📈 수입</div>
+            <div class="sum-amount" id="sIncome">₩0</div>
+        </div>
+        <div class="sum-card s-expense">
+            <div class="sum-label">📉 지출</div>
+            <div class="sum-amount" id="sExpense">₩0</div>
+        </div>
+        <div class="sum-card s-balance">
+            <div class="sum-label">💳 잔액</div>
+            <div class="sum-amount" id="sBalance">₩0</div>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 입력 폼 -->
+        <div class="card">
+            <div class="card-title">✏️ 거래 추가</div>
+            <div class="type-tabs">
+                <button class="type-tab on-income"  id="tabI" onclick="setType('income')">💚 수입</button>
+                <button class="type-tab"             id="tabE" onclick="setType('expense')">❤️ 지출</button>
+            </div>
+            <div class="fg">
+                <label>날짜</label>
+                <input type="date" id="fDate">
+            </div>
+            <div class="fg">
+                <label>카테고리</label>
+                <select id="fCat"></select>
+            </div>
+            <div class="fg">
+                <label>금액 (원)</label>
+                <input type="number" id="fAmount" placeholder="0" min="0">
+            </div>
+            <div class="fg">
+                <label>메모 (선택)</label>
+                <input type="text" id="fMemo" placeholder="간단한 메모">
+            </div>
+            <button class="add-btn" id="addBtn" onclick="addEntry()">추가하기</button>
+        </div>
+
+        <div class="right-panel">
+            <!-- 도넛 차트 -->
+            <div class="card">
+                <div class="card-title">📊 지출 카테고리</div>
+                <div class="chart-wrap">
+                    <canvas id="donut" width="130" height="130"></canvas>
+                    <div class="legend" id="legend"></div>
+                </div>
+            </div>
+
+            <!-- 거래 목록 -->
+            <div class="card">
+                <div class="list-head">
+                    <div class="ttl">📋 거래 내역</div>
+                    <div class="f-tabs">
+                        <button class="f-tab on" onclick="setFilter('all',this)">전체</button>
+                        <button class="f-tab"    onclick="setFilter('income',this)">수입</button>
+                        <button class="f-tab"    onclick="setFilter('expense',this)">지출</button>
+                    </div>
+                </div>
+                <div class="tx-list" id="txList"></div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+const CATS = {
+    income: [
+        { id:'salary',  icon:'💼', label:'급여',     color:'#10b981' },
+        { id:'side',    icon:'💡', label:'부수입',   color:'#06b6d4' },
+        { id:'invest',  icon:'📈', label:'투자',     color:'#8b5cf6' },
+        { id:'gift',    icon:'🎁', label:'용돈/선물', color:'#f59e0b' },
+        { id:'other_i', icon:'➕', label:'기타수입', color:'#94a3b8' },
+    ],
+    expense: [
+        { id:'food',      icon:'🍚', label:'식비',     color:'#f59e0b' },
+        { id:'cafe',      icon:'☕', label:'카페/간식', color:'#a78bfa' },
+        { id:'transport', icon:'🚌', label:'교통',     color:'#3b82f6' },
+        { id:'shopping',  icon:'🛍️', label:'쇼핑',    color:'#ec4899' },
+        { id:'culture',   icon:'🎬', label:'문화/여가', color:'#8b5cf6' },
+        { id:'health',    icon:'🏥', label:'의료/건강', color:'#10b981' },
+        { id:'utility',   icon:'🔌', label:'공과금',   color:'#f97316' },
+        { id:'housing',   icon:'🏠', label:'주거',     color:'#64748b' },
+        { id:'edu',       icon:'📚', label:'교육',     color:'#06b6d4' },
+        { id:'other',     icon:'📦', label:'기타',     color:'#94a3b8' },
+    ],
+};
+
+let curType   = 'income';
+let curFilter = 'all';
+let vy, vm;
+
+const getCat = id => [...CATS.income, ...CATS.expense].find(c => c.id === id) ?? { icon:'📦', label:id, color:'#94a3b8' };
+
+// ── API 호출 ──────────────────────────────────────────
+async function apiGet(year, month) {
+    const res = await fetch(`/api/entries?year=${year}&month=${month}`);
+    return res.json();
+}
+
+async function apiAdd(entry) {
+    const res = await fetch('/api/entries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry),
+    });
+    return res.json();
+}
+
+async function apiDelete(id) {
+    await fetch(`/api/entries/${id}`, { method: 'DELETE' });
+}
+
+// ── Type 전환 ─────────────────────────────────────────
+function setType(t) {
+    curType = t;
+    document.getElementById('tabI').className = 'type-tab' + (t==='income'  ? ' on-income'  : '');
+    document.getElementById('tabE').className = 'type-tab' + (t==='expense' ? ' on-expense' : '');
+    const sel = document.getElementById('fCat');
+    sel.innerHTML = CATS[t].map(c => `<option value="${c.id}">${c.icon} ${c.label}</option>`).join('');
+}
+
+// ── 거래 추가 ─────────────────────────────────────────
+async function addEntry() {
+    const date   = document.getElementById('fDate').value;
+    const cat    = document.getElementById('fCat').value;
+    const amount = parseFloat(document.getElementById('fAmount').value);
+    const memo   = document.getElementById('fMemo').value.trim();
+
+    if (!date)             { alert('날짜를 입력해주세요.'); return; }
+    if (!amount || amount <= 0) { alert('금액을 입력해주세요.'); return; }
+
+    const btn = document.getElementById('addBtn');
+    btn.disabled = true;
+    btn.textContent = '저장 중...';
+
+    await apiAdd({ type: curType, category: cat, amount, memo, date });
+
+    document.getElementById('fAmount').value = '';
+    document.getElementById('fMemo').value   = '';
+    btn.disabled = false;
+    btn.textContent = '추가하기';
+
+    render();
+}
+
+// ── 거래 삭제 ─────────────────────────────────────────
+async function del(id) {
+    await apiDelete(id);
+    render();
+}
+
+// ── 필터 ─────────────────────────────────────────────
+function setFilter(f, el) {
+    curFilter = f;
+    document.querySelectorAll('.f-tab').forEach(t => t.classList.remove('on'));
+    el.classList.add('on');
+    render();
+}
+
+// ── 월 이동 ───────────────────────────────────────────
+document.getElementById('prevM').onclick = () => { vm--; if(vm<1){vm=12;vy--;} render(); };
+document.getElementById('nextM').onclick = () => { vm++; if(vm>12){vm=1;vy++;} render(); };
+
+// ── 렌더 ─────────────────────────────────────────────
+async function render() {
+    document.getElementById('monthLabel').textContent = `${vy}년 ${vm}월`;
+    document.getElementById('txList').innerHTML = '<div class="loading">불러오는 중...</div>';
+
+    const rows = await apiGet(vy, vm);
+
+    // 요약
+    const inc = rows.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount, 0);
+    const exp = rows.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount, 0);
+    document.getElementById('sIncome').textContent  = '₩' + inc.toLocaleString();
+    document.getElementById('sExpense').textContent = '₩' + exp.toLocaleString();
+    document.getElementById('sBalance').textContent = '₩' + (inc - exp).toLocaleString();
+
+    // 도넛 차트
+    drawDonut(rows.filter(e => e.type==='expense'));
+
+    // 거래 목록
+    const filtered = curFilter==='all' ? rows : rows.filter(e => e.type===curFilter);
+    const list = document.getElementById('txList');
+
+    if (!filtered.length) {
+        list.innerHTML = '<div class="empty">거래 내역이 없어요 😊<br><span style="font-size:0.85em;margin-top:4px;display:block">거래를 추가해보세요!</span></div>';
+        return;
+    }
+
+    list.innerHTML = filtered.map(e => {
+        const c    = getCat(e.category);
+        const sign = e.type==='income' ? '+' : '-';
+        const dd   = e.date.slice(5).replace('-', '/');
+        return `
+        <div class="tx-item">
+            <div class="tx-icon" style="background:${c.color}20">${c.icon}</div>
+            <div class="tx-info">
+                <div class="tx-cat">${c.label}</div>
+                <div class="tx-memo">${e.memo || '—'}</div>
+            </div>
+            <div class="tx-date">${dd}</div>
+            <div class="tx-amt ${e.type}">${sign}₩${e.amount.toLocaleString()}</div>
+            <button class="tx-del" onclick="del(${e.id})" title="삭제">✕</button>
+        </div>`;
+    }).join('');
+}
+
+// ── 도넛 차트 ─────────────────────────────────────────
+function drawDonut(expenses) {
+    const cv  = document.getElementById('donut');
+    const ctx = cv.getContext('2d');
+    const cx=65, cy=65, R=56, r=30;
+    ctx.clearRect(0, 0, 130, 130);
+
+    const totals = {};
+    expenses.forEach(e => totals[e.category] = (totals[e.category]||0) + e.amount);
+    const total = Object.values(totals).reduce((s,v) => s+v, 0);
+    const leg   = document.getElementById('legend');
+
+    if (!total) {
+        ctx.beginPath();
+        ctx.arc(cx,cy,R,0,Math.PI*2);
+        ctx.arc(cx,cy,r,0,Math.PI*2,true);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill('evenodd');
+        leg.innerHTML = '<span style="color:#94a3b8;font-size:0.82em">이번 달 지출 없음</span>';
+        return;
+    }
+
+    const entries = Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,6);
+    let ang = -Math.PI/2;
+    leg.innerHTML = '';
+
+    entries.forEach(([id, amt]) => {
+        const c   = getCat(id);
+        const sl  = (amt/total) * Math.PI*2;
+        const gap = entries.length > 1 ? 0.04 : 0;
+
+        ctx.beginPath();
+        ctx.arc(cx,cy,R, ang+gap/2, ang+sl-gap/2);
+        ctx.arc(cx,cy,r, ang+sl-gap/2, ang+gap/2, true);
+        ctx.closePath();
+        ctx.fillStyle = c.color;
+        ctx.fill();
+        ang += sl;
+
+        const pct = Math.round(amt/total*100);
+        leg.innerHTML += `
+            <div class="leg-item">
+                <div class="leg-dot" style="background:${c.color}"></div>
+                <span class="leg-name">${c.icon} ${c.label}</span>
+                <span class="leg-pct">${pct}%</span>
+            </div>`;
+    });
+
+    ctx.fillStyle='#1e293b'; ctx.textAlign='center';
+    ctx.font = 'bold 11px sans-serif';
+    const disp = total>=10000 ? Math.round(total/10000)+'만' : total.toLocaleString();
+    ctx.fillText('₩'+disp, cx, cy-5);
+    ctx.font = '10px sans-serif'; ctx.fillStyle='#64748b';
+    ctx.fillText('지출합계', cx, cy+10);
+}
+
+// ── 초기화 ────────────────────────────────────────────
+const now = new Date();
+vy = now.getFullYear();
+vm = now.getMonth() + 1;
+document.getElementById('fDate').value = now.toISOString().split('T')[0];
+setType('income');
+render();
+</script>
+</body>
+</html>

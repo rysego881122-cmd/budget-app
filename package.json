@@ -1,0 +1,12 @@
+{
+  "name": "budget-app",
+  "version": "1.0.0",
+  "description": "가계부 웹앱",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
